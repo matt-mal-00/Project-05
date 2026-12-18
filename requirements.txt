@@ -1,0 +1,10 @@
+# Untuk skrip evaluasi/latih (di Google Colab sebagian besar sudah terpasang).
+# audiocraft dipasang dari GitHub: pip install -e git+https://github.com/facebookresearch/audiocraft.git#egg=audiocraft
+torch
+torchaudio
+numpy
+pandas
+scipy
+librosa
+soundfile
+transformers

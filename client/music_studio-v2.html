@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI MusicGen Studio v2 - Generate, Database & Video Karaoke</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --panel: #0b1220; --accent: #38bdf8;
+      --accent-hover: #0284c7; --green: #10b981; --purple: #a855f7;
+      --amber: #f59e0b; --rose: #f43f5e;
+      --text: #f8fafc; --muted: #94a3b8; --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; align-items: flex-start;
+      min-height: 100vh; padding: 24px 16px;
+    }
+    .studio {
+      width: 100%; max-width: 820px; background: var(--card);
+      border-radius: 16px; padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; color: var(--accent); }
+    p.sub { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      background: var(--panel); border: 1px solid var(--border); color: var(--green);
+      padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {
+      width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 10px 12px; font-size: 0.92rem; margin-bottom: 14px;
+    }
+    textarea { resize: vertical; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--panel); padding: 6px; border-radius: 10px; margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 10px 8px; border-radius: 8px; font-weight: 700; font-size: 0.86rem;
+      cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .section-box {
+      background: rgba(11, 18, 32, 0.55); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .section-title {
+      font-size: 0.92rem; font-weight: 700; color: var(--accent);
+      margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .genre-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .genre-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 6px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s; text-align: center;
+    }
+    .genre-btn:hover { border-color: var(--accent); }
+    .genre-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+
+    .duration-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .dur-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .dur-btn.active { background: var(--green); color: #0f172a; border-color: var(--green); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    button.primary {
+      width: 100%; background: var(--accent); color: #0f172a; font-weight: 700;
+      border: none; border-radius: 10px; padding: 13px; font-size: 0.96rem; cursor: pointer;
+      transition: 0.2s; margin-top: 4px;
+    }
+    button.primary:hover { background: var(--accent-hover); color: #fff; }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.upload-btn { background: var(--purple); color: #fff; }
+    button.upload-btn:hover { background: #9333ea; }
+    button.amber-btn { background: var(--amber); color: #0f172a; }
+    button.amber-btn:hover { background: #d97706; color: #fff; }
+    button.green-btn { background: var(--green); color: #0f172a; }
+    button.green-btn:hover { background: #059669; color: #fff; }
+    button.rose-btn { background: var(--rose); color: #fff; }
+    button.rose-btn:hover { background: #e11d48; }
+    button.secondary {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      font-weight: 600; border-radius: 8px; padding: 10px 14px; font-size: 0.86rem; cursor: pointer;
+    }
+    button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row > button { flex: 1; min-width: 150px; }
+
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 24px;
+      text-align: center; background: var(--panel); cursor: pointer;
+      margin-bottom: 16px; transition: 0.2s;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--purple); background: #17102a; }
+    .dropzone input { display: none; }
+    .file-list {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 16px; font-size: 0.85rem; color: var(--muted);
+      max-height: 130px; overflow-y: auto; display: none;
+    }
+    .log-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-top: 14px; font-family: ui-monospace, monospace;
+      font-size: 0.82rem; color: #cbd5e1; max-height: 170px; overflow-y: auto;
+      white-space: pre-wrap; display: none;
+    }
+
+    canvas#visualizer {
+      width: 100%; height: 90px; background: var(--panel); border-radius: 8px;
+      margin-top: 18px; display: block;
+    }
+    canvas#karaokeCanvas {
+      width: 100%; aspect-ratio: 16 / 9; background: #020617; border-radius: 12px;
+      border: 1px solid var(--border); display: block; margin-top: 12px;
+    }
+    audio { width: 100%; margin-top: 12px; }
+    .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
+    .status-text { font-size: 0.85rem; color: var(--accent); }
+    a.dl-btn {
+      display: none; background: var(--green); color: #0f172a; text-decoration: none;
+      padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+    }
+    .pill-info {
+      display: inline-block; background: #172554; color: #93c5fd;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); margin: -10px 0 12px; }
+
+    @media (max-width: 640px) {
+      .tabs { grid-template-columns: 1fr; }
+      .genre-grid, .duration-group { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="header">
+      <div>
+        <h1>MusicGen Custom Studio v2</h1>
+        <p class="sub">Generator musik, pengelola database lagu & studio video karaoke otomatis</p>
+      </div>
+      <button type="button" class="badge" id="dbBadge" onclick="refreshStats()" title="Klik untuk cek jumlah klip di Drive">
+        Database: Cek Server
+      </button>
+    </div>
+
+    <label for="apiUrl">URL Server Backend (dari Colab / Lokal)</label>
+    <input type="text" id="apiUrl" placeholder="https://xxxx-xxxx.trycloudflare.com" />
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabBtn-generate" onclick="switchTab('generate', this)">1. Buat Musik</button>
+      <button type="button" class="tab-btn" id="tabBtn-upload" onclick="switchTab('upload', this)">2. Tambah Database</button>
+      <button type="button" class="tab-btn" id="tabBtn-karaoke" onclick="switchTab('karaoke', this)">3. Video Karaoke</button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: GENERATE MUSIK                                               -->
+    <!-- =================================================================== -->
+    <div id="tab-generate" class="tab-content active">
+      <label>Pilih Genre / Nuansa Musik</label>
+      <div class="genre-grid">
+        <button type="button" class="genre-btn active" onclick="selectGenre('default', this)">Gaya Dataset Asli</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('slow', this)">Slow / Ballad</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('chinese', this)">Chinese Tradisional</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('japan', this)">Japanese / Anime</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('rock', this)">Rock / Electric</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('lofi', this)">Lo-Fi Chill</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('jazz', this)">Smooth Jazz</button>
+        <button type="button" class="genre-btn" onclick="selectGenre('cinematic', this)">Cinematic Epic</button>
+      </div>
+
+      <label for="prompt">Prompt Detail (Bisa diedit bebas)</label>
+      <textarea id="prompt" rows="2">instrumental music, melodic, steady rhythm, continuous upbeat drums and bass, high quality</textarea>
+
+      <label>Pilih Durasi Lagu</label>
+      <div class="duration-group">
+        <button type="button" class="dur-btn" onclick="selectDuration(15, this)">15 Detik</button>
+        <button type="button" class="dur-btn active" onclick="selectDuration(30, this)">30 Detik</button>
+        <button type="button" class="dur-btn" onclick="selectDuration(60, this)">60 Detik</button>
+        <button type="button" class="dur-btn" onclick="selectDuration(120, this)">120 Detik</button>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label for="cfg">Kepatuhan Genre (CFG)</label>
+          <input type="number" id="cfg" value="3.5" step="0.5" min="1.0" max="8.0" />
+        </div>
+        <div>
+          <label for="temp">Kreativitas (Temp)</label>
+          <input type="number" id="temp" value="0.9" step="0.05" min="0.1" max="1.5" />
+        </div>
+        <div>
+          <label for="seed">Seed (0 = Acak)</label>
+          <input type="number" id="seed" value="0" min="0" />
+        </div>
+      </div>
+
+      <button class="primary" id="genBtn" onclick="generateAudio()">Generate Musik (30s)</button>
+
+      <canvas id="visualizer"></canvas>
+      <audio id="player" controls crossorigin="anonymous"></audio>
+
+      <div class="actions">
+        <span id="status" class="status-text">Siap membuat musik.</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" id="sendKaraokeBtn" class="secondary" style="display:none;" onclick="sendToKaraoke()">
+            Buka di Video Karaoke →
+          </button>
+          <a id="downloadLink" class="dl-btn" download="musicgen_custom.wav">Unduh WAV</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: TAMBAH LAGU KE DATABASE                                      -->
+    <!-- =================================================================== -->
+    <div id="tab-upload" class="tab-content">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('songFiles').click()">
+        <input type="file" id="songFiles" accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*" multiple />
+        <strong style="color: var(--purple); font-size: 1rem;">Klik atau seret file lagu (MP3 / WAV / FLAC) ke sini</strong>
+        <p class="sub" style="margin-top: 6px;">Server otomatis memotong tiap lagu menjadi klip 10 detik (32 kHz mono) + file label .txt ke Google Drive</p>
+      </div>
+
+      <div id="fileList" class="file-list"></div>
+
+      <label for="uploadGenre">Kategori Genre Lagu yang Diunggah</label>
+      <select id="uploadGenre" onchange="syncUploadLabel()">
+        <option value="slow">Slow / Ballad</option>
+        <option value="chinese">Chinese Tradisional</option>
+        <option value="japan">Japanese / Anime</option>
+        <option value="rock">Rock / Electric</option>
+        <option value="lofi">Lo-Fi Chill</option>
+        <option value="jazz">Smooth Jazz</option>
+        <option value="cinematic">Cinematic Epic</option>
+        <option value="default">Umum / Instrumental Default</option>
+      </select>
+
+      <label for="uploadDesc">Isi File Label (.txt) untuk Pelatihan Model</label>
+      <textarea id="uploadDesc" rows="2">slow tempo emotional ballad, soft acoustic piano, warm orchestral strings, gentle ambient pads, instrumental</textarea>
+
+      <button class="primary upload-btn" id="uploadBtn" onclick="uploadSongs()">
+        Potong (10s) & Simpan ke Database Drive
+      </button>
+
+      <div id="uploadLog" class="log-box"></div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: VIDEO KARAOKE + AUTO-LIRIK + AUTO-BEAT SYNC                  -->
+    <!-- =================================================================== -->
+    <div id="tab-karaoke" class="tab-content">
+
+      <!-- Sumber Audio -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>A. Sumber Musik Latar</span>
+          <span class="pill-info" id="karaokeAudioInfo">Belum ada musik dipilih</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="secondary" onclick="document.getElementById('localKaraokeAudio').click()">
+            Unggah File Musik Lokal (.WAV / .MP3)
+          </button>
+          <input type="file" id="localKaraokeAudio" accept="audio/*" style="display:none" onchange="loadLocalKaraokeAudio(this.files[0])" />
+        </div>
+        <audio id="karaokeAudio" controls crossorigin="anonymous"></audio>
+      </div>
+
+      <!-- Auto-Lirik dari Tema -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>B. Buat Lirik Otomatis dari Tema (Opsional — via Gemini API)</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="geminiKey">Gemini API Key (Disimpan di browser Anda)</label>
+            <input type="password" id="geminiKey" placeholder="AIzaSy..." />
+          </div>
+          <div>
+            <label for="lyricLang">Bahasa Lirik</label>
+            <select id="lyricLang">
+              <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+              <option value="English">English</option>
+              <option value="Campuran Bahasa Indonesia dan Inggris">Campuran ID - EN</option>
+              <option value="Mandarin (disertai Pinyin di baris bawah)">Mandarin + Pinyin</option>
+              <option value="Japanese (Romaji)">Japanese (Romaji)</option>
+            </select>
+          </div>
+        </div>
+        <label for="lyricTheme">Tema / Cerita Lagu</label>
+        <input type="text" id="lyricTheme" placeholder="Contoh: Rindu kampung halaman saat hujan turun di malam hari" />
+        <button type="button" class="primary amber-btn" id="autoLyricBtn" onclick="generateLyricsFromTheme()">
+          Buat Lirik dari Tema (Menyesuaikan Durasi & Tempo Musik)
+        </button>
+      </div>
+
+      <!-- Editor Lirik & Auto-Sync -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>C. Lirik & Penyelarasan Ketukan (Auto-Beat Sync)</span>
+          <span class="pill-info" id="syncBadge">Belum disinkronkan</span>
+        </div>
+        <label for="karaokeLyrics">Tempel Lirik Polos atau Format [mm:ss] (Bisa diedit bebas)</label>
+        <textarea id="karaokeLyrics" rows="7" placeholder="Tempel lirik polos di sini (tanpa angka waktu), lalu klik tombol Auto-Potong & Sinkronkan di bawah..."></textarea>
+        <p class="hint">Tips: Sistem otomatis memotong kalimat panjang, mendeteksi intro/outro, dan menempelkan awal baris tepat ke ketukan kuat musik.</p>
+
+        <div class="btn-row">
+          <button type="button" class="primary green-btn" id="autoSyncBtn" onclick="autoAlignLyrics()">
+            Auto-Potong & Sinkronkan ke Ketukan Musik
+          </button>
+          <button type="button" class="secondary" id="tapSyncBtn" onclick="toggleTapSync()">
+            Mode Tap Sync Manual (Spasi)
+          </button>
+        </div>
+        <div id="tapSyncPanel" style="display:none; margin-top:10px; padding:10px; background:#0f172a; border-radius:8px; border:1px solid var(--amber);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="tapSyncPrompt" style="font-size:0.85rem; color:var(--amber); font-weight:600;">Tekan tombol di kanan (atau tombol SPASI) setiap kali baris berikutnya mulai dinyanyikan.</span>
+            <button type="button" class="secondary" style="border-color:var(--amber); color:var(--amber);" onclick="stampCurrentLine()">Tandai Baris Ini (Spasi)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Render Video HD -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>D. Pratinjau & Rekam Video Karaoke (HD 1280×720)</span>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label for="karaokeTitle">Judul di Layar Video</label>
+            <input type="text" id="karaokeTitle" value="My Custom AI Song" />
+          </div>
+          <div>
+            <label for="karaokeTheme">Tema Latar Video</label>
+            <select id="karaokeTheme" onchange="drawKaraokeFrame(0)">
+              <option value="midnight">Midnight Studio (Biru)</option>
+              <option value="sunset">Sunset Gold (Hangat)</option>
+              <option value="emerald">Emerald Stage (Hijau)</option>
+              <option value="crimson">Crimson Concert (Merah)</option>
+            </select>
+          </div>
+          <div>
+            <label>Gambar Latar Kustom (Opsional)</label>
+            <button type="button" class="secondary" style="width:100%;" onclick="document.getElementById('bgImageInput').click()">
+              Pilih Foto / Cover
+            </button>
+            <input type="file" id="bgImageInput" accept="image/*" style="display:none" onchange="loadBgImage(this.files[0])" />
+          </div>
+        </div>
+
+        <canvas id="karaokeCanvas" width="1280" height="720"></canvas>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="secondary" id="previewBtn" onclick="toggleKaraokePreview()">
+            Putar / Jeda Pratinjau
+          </button>
+          <button type="button" class="primary rose-btn" id="recordBtn" onclick="toggleRecordKaraoke()">
+            Rekam & Ekspor Video Karaoke
+          </button>
+        </div>
+
+        <div class="actions">
+          <span id="karaokeStatus" class="status-text">Siap membuat video karaoke.</span>
+          <a id="videoDownloadLink" class="dl-btn" download="video_karaoke.webm">Unduh Video</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE GLOBAL
+    // =========================================================================
+    let selectedDuration = 30;
+    let selectedGenreName = "default";
+    let queuedFiles = [];
+    let latestGeneratedBlob = null;
+    let latestGeneratedName = "";
+
+    const GENRE_PRESETS = {
+      default: { prompt: "instrumental music, melodic, steady rhythm, continuous upbeat drums and bass, high quality", cfg: 3.5 },
+      slow: { prompt: "slow tempo emotional ballad, soft acoustic piano, warm orchestral strings, gentle ambient pads, 70 bpm, instrumental", cfg: 4.5 },
+      chinese: { prompt: "traditional chinese instrumental music, expressive guzheng zither, bowed erhu violin, bamboo dizi flute, pentatonic scale, cinematic", cfg: 5.0 },
+      japan: { prompt: "japanese instrumental music, traditional koto harp, shamisen, shakuhachi flute blended with melodic anime soundtrack piano and strings", cfg: 5.0 },
+      rock: { prompt: "energetic rock instrumental, distorted electric guitar riffs, driving rock drum kit, heavy bass guitar, 130 bpm, high energy", cfg: 5.0 },
+      lofi: { prompt: "lo-fi chill hip hop instrumental beat, warm Rhodes electric piano, mellow boom bap drums, subtle vinyl crackle, relaxing", cfg: 4.5 },
+      jazz: { prompt: "smooth jazz instrumental, soulful saxophone melody, upright walking bass, brushed jazz drums, warm grand piano chords", cfg: 4.5 },
+      cinematic: { prompt: "epic orchestral cinematic soundtrack, dramatic brass section, soaring violin strings, deep taiko percussion, intense climax", cfg: 5.0 }
+    };
+
+    const apiInput = document.getElementById("apiUrl");
+    apiInput.value = localStorage.getItem("musicgen_api") || "";
+    apiInput.addEventListener("input", () => localStorage.setItem("musicgen_api", apiInput.value.trim()));
+    if (apiInput.value) refreshStats();
+
+    const geminiInput = document.getElementById("geminiKey");
+    geminiInput.value = localStorage.getItem("musicgen_gemini_key") || "";
+    geminiInput.addEventListener("input", () => localStorage.setItem("musicgen_gemini_key", geminiInput.value.trim()));
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+      btnEl.classList.add("active");
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      if (tabName === "karaoke") drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+    }
+
+    // =========================================================================
+    // TAB 1: GENERATE MUSIK
+    // =========================================================================
+    function selectGenre(genreKey, btnEl) {
+      selectedGenreName = genreKey;
+      document.querySelectorAll(".genre-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      const preset = GENRE_PRESETS[genreKey];
+      document.getElementById("prompt").value = preset.prompt;
+      document.getElementById("cfg").value = preset.cfg;
+    }
+
+    function selectDuration(sec, btnEl) {
+      selectedDuration = sec;
+      document.querySelectorAll(".dur-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      document.getElementById("genBtn").textContent = `Generate Musik (${sec}s)`;
+    }
+
+    function syncUploadLabel() {
+      const key = document.getElementById("uploadGenre").value;
+      document.getElementById("uploadDesc").value = GENRE_PRESETS[key].prompt;
+    }
+
+    async function refreshStats() {
+      const baseUrl = apiInput.value.trim().replace(/\/$/, "");
+      const badge = document.getElementById("dbBadge");
+      if (!baseUrl) { badge.textContent = "Database: Isi URL dulu"; return; }
+      try {
+        const res = await fetch(`${baseUrl}/dataset_stats`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        badge.textContent = `Database: ${data.total_clips.toLocaleString("id-ID")} klip (10s)`;
+      } catch {
+        badge.textContent = "Database: Server Offline";
+      }
+    }
+
+    let audioCtx1, analyser1, source1;
+    const audioEl1 = document.getElementById("player");
+    const canvas1 = document.getElementById("visualizer");
+    const ctx1 = canvas1.getContext("2d");
+
+    function initVisualizer1() {
+      if (audioCtx1) return;
+      audioCtx1 = new (window.AudioContext || window.webkitAudioContext)();
+      analyser1 = audioCtx1.createAnalyser();
+      analyser1.fftSize = 128;
+      source1 = audioCtx1.createMediaElementSource(audioEl1);
+      source1.connect(analyser1);
+      analyser1.connect(audioCtx1.destination);
+
+      const bufferLength = analyser1.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      function draw() {
+        requestAnimationFrame(draw);
+        analyser1.getByteFrequencyData(dataArray);
+        ctx1.fillStyle = "#0b1220";
+        ctx1.fillRect(0, 0, canvas1.width, canvas1.height);
+        const barWidth = (canvas1.width / bufferLength) * 1.5;
+        let x = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const barHeight = (dataArray[i] / 255) * canvas1.height;
+          ctx1.fillStyle = "#38bdf8";
+          ctx1.fillRect(x, canvas1.height - barHeight, barWidth - 2, barHeight);
+          x += barWidth;
+        }
+      }
+      draw();
+    }
+
+    audioEl1.addEventListener("play", () => {
+      initVisualizer1();
+      if (audioCtx1.state === "suspended") audioCtx1.resume();
+    });
+
+    async function generateAudio() {
+      const baseUrl = apiInput.value.trim().replace(/\/$/, "");
+      if (!baseUrl) return alert("Masukkan URL Server Backend terlebih dahulu.");
+
+      const btn = document.getElementById("genBtn");
+      const status = document.getElementById("status");
+      const dlLink = document.getElementById("downloadLink");
+      const sendBtn = document.getElementById("sendKaraokeBtn");
+
+      btn.disabled = true;
+      dlLink.style.display = "none";
+      sendBtn.style.display = "none";
+
+      let elapsed = 0;
+      const timer = setInterval(() => {
+        elapsed++;
+        status.textContent = `Merender genre [${selectedGenreName.toUpperCase()}] (${selectedDuration}s)... (${elapsed} detik)`;
+      }, 1000);
+
+      try {
+        const startRes = await fetch(`${baseUrl}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: document.getElementById("prompt").value,
+            duration: selectedDuration,
+            cfg_coef: parseFloat(document.getElementById("cfg").value),
+            temperature: parseFloat(document.getElementById("temp").value),
+            seed: parseInt(document.getElementById("seed").value, 10)
+          })
+        });
+        if (!startRes.ok) throw new Error(`Gagal memulai job: ${startRes.status}`);
+        const { job_id } = await startRes.json();
+
+        while (true) {
+          await new Promise(r => setTimeout(r, 3000));
+          const pollRes = await fetch(`${baseUrl}/status/${job_id}`);
+          if (!pollRes.ok) throw new Error(`Error server: ${pollRes.status}`);
+
+          const contentType = pollRes.headers.get("content-type") || "";
+          if (contentType.includes("audio/wav")) {
+            const blob = await pollRes.blob();
+            const url = URL.createObjectURL(blob);
+            latestGeneratedBlob = blob;
+            latestGeneratedName = `Musik AI (${selectedGenreName.toUpperCase()} - ${selectedDuration}s)`;
+
+            audioEl1.src = url;
+            dlLink.href = url;
+            dlLink.download = `musik_${selectedGenreName}_${selectedDuration}s_${Date.now()}.wav`;
+            dlLink.style.display = "inline-block";
+            sendBtn.style.display = "inline-block";
+            status.textContent = `Selesai! Genre [${selectedGenreName.toUpperCase()}] (${selectedDuration}s) dalam ${elapsed}s.`;
+
+            // Otomatis muat juga ke Tab Karaoke agar siap pakai
+            setKaraokeAudioBlob(blob, latestGeneratedName);
+            audioEl1.play();
+            break;
+          } else {
+            const info = await pollRes.json();
+            if (info.status === "error") throw new Error(info.error || "Gagal merender audio.");
+          }
+        }
+      } catch (err) {
+        status.textContent = "Terjadi kesalahan: " + err.message;
+      } finally {
+        clearInterval(timer);
+        btn.disabled = false;
+      }
+    }
+
+    function sendToKaraoke() {
+      if (latestGeneratedBlob) {
+        setKaraokeAudioBlob(latestGeneratedBlob, latestGeneratedName);
+      }
+      switchTab("karaoke", document.getElementById("tabBtn-karaoke"));
+    }
+
+    // =========================================================================
+    // TAB 2: UPLOAD DATABASE LAGU
+    // =========================================================================
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("songFiles");
+    const fileListEl = document.getElementById("fileList");
+
+    function updateFileList(files) {
+      queuedFiles = Array.from(files);
+      if (queuedFiles.length === 0) { fileListEl.style.display = "none"; return; }
+      fileListEl.style.display = "block";
+      fileListEl.innerHTML = `<strong>${queuedFiles.length} file siap diunggah:</strong><br>` +
+        queuedFiles.map((f, i) => `${i + 1}. ${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)`).join("<br>");
+    }
+
+    fileInput.addEventListener("change", e => updateFileList(e.target.files));
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault(); dropzone.classList.remove("dragover");
+      updateFileList(e.dataTransfer.files);
+    });
+
+    async function uploadSongs() {
+      const baseUrl = apiInput.value.trim().replace(/\/$/, "");
+      if (!baseUrl) return alert("Masukkan URL Server Backend terlebih dahulu.");
+      if (queuedFiles.length === 0) return alert("Pilih minimal 1 file lagu (MP3/WAV) terlebih dahulu.");
+
+      const btn = document.getElementById("uploadBtn");
+      const logBox = document.getElementById("uploadLog");
+      const genre = document.getElementById("uploadGenre").value;
+      const description = document.getElementById("uploadDesc").value.trim();
+
+      btn.disabled = true;
+      logBox.style.display = "block";
+      logBox.textContent = `Memulai unggah ${queuedFiles.length} lagu ke server...\n`;
+
+      let totalAdded = 0;
+      for (let i = 0; i < queuedFiles.length; i++) {
+        const file = queuedFiles[i];
+        logBox.textContent += `[${i + 1}/${queuedFiles.length}] Mengunggah & memotong: ${file.name}...\n`;
+        logBox.scrollTop = logBox.scrollHeight;
+
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("genre", genre);
+        formData.append("description", description);
+
+        try {
+          const res = await fetch(`${baseUrl}/upload_song`, { method: "POST", body: formData });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+          totalAdded += data.clips_created;
+          logBox.textContent += `  -> Berhasil! +${data.clips_created} klip WAV (10s) & label .txt tersimpan.\n`;
+        } catch (err) {
+          logBox.textContent += `  -> Gagal (${file.name}): ${err.message}\n`;
+        }
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      logBox.textContent += `\nSelesai! Total penambahan baru: ${totalAdded} klip audio siap untuk continued fine-tuning.`;
+      queuedFiles = [];
+      fileInput.value = "";
+      fileListEl.style.display = "none";
+      btn.disabled = false;
+      refreshStats();
+    }
+
+    // =========================================================================
+    // TAB 3: VIDEO KARAOKE, AUTO-LIRIK & AUTO-BEAT SYNC
+    // =========================================================================
+    const karaokeAudioEl = document.getElementById("karaokeAudio");
+    const kCanvas = document.getElementById("karaokeCanvas");
+    const kCtx = kCanvas.getContext("2d");
+
+    let karaokeBlob = null;
+    let karaokeAnalysis = null; // { duration, introEnd, outroStart, bpm, beats }
+    let parsedLyrics = [];      // [{ start, end, text }]
+    let bgImageObj = null;
+
+    let kAudioCtx = null, kAnalyser = null, kSource = null, kDest = null;
+    let kAnimId = null;
+    let mediaRecorder = null, recordedChunks = [], isRecording = false;
+    let tapSyncActive = false, tapLines = [], tapIndex = 0, tapStamped = [];
+
+    function setKaraokeAudioBlob(blob, label) {
+      karaokeBlob = blob;
+      karaokeAnalysis = null;
+      const url = URL.createObjectURL(blob);
+      karaokeAudioEl.src = url;
+      document.getElementById("karaokeAudioInfo").textContent = label;
+      document.getElementById("karaokeStatus").textContent = `Audio siap: ${label}.`;
+      analyzeKaraokeAudio(blob).then(info => {
+        karaokeAnalysis = info;
+        document.getElementById("karaokeAudioInfo").textContent =
+          `${label} | ${info.duration.toFixed(1)}s | ~${info.bpm} BPM`;
+      }).catch(() => {});
+    }
+
+    function loadLocalKaraokeAudio(file) {
+      if (!file) return;
+      const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
+      document.getElementById("karaokeTitle").value = cleanTitle;
+      setKaraokeAudioBlob(file, file.name);
+    }
+
+    function loadBgImage(file) {
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        bgImageObj = img;
+        drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    // Analisis Akustik di Browser (Intro/Outro, Energi RMS, Deteksi Ketukan & BPM)
+    async function analyzeKaraokeAudio(blob) {
+      const arrayBuf = await blob.arrayBuffer();
+      const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const audioBuf = await tempCtx.decodeAudioData(arrayBuf);
+      const data = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+      const duration = audioBuf.duration;
+
+      const hop = Math.floor(sr * 0.05); // frame 50ms
+      const energies = [];
+      let maxEnergy = 0;
+      for (let i = 0; i < data.length; i += hop) {
+        let sum = 0;
+        const end = Math.min(i + hop, data.length);
+        for (let j = i; j < end; j++) sum += data[j] * data[j];
+        const rms = Math.sqrt(sum / (end - i));
+        energies.push(rms);
+        if (rms > maxEnergy) maxEnergy = rms;
+      }
+
+      // Deteksi intro & outro
+      const activeThreshold = maxEnergy * 0.18;
+      let introEnd = 1.0;
+      for (let i = 0; i < energies.length; i++) {
+        if (energies[i] >= activeThreshold) {
+          introEnd = Math.min(i * 0.05 + 1.2, duration * 0.22);
+          break;
+        }
+      }
+      let outroStart = Math.max(duration - 1.5, introEnd + 2.0);
+      for (let i = energies.length - 1; i >= 0; i--) {
+        if (energies[i] >= activeThreshold) {
+          outroStart = Math.max(Math.min(i * 0.05, duration - 0.8), introEnd + 2.0);
+          break;
+        }
+      }
+
+      // Deteksi onset / puncak energi ketukan (beats)
+      const beats = [];
+      for (let i = 2; i < energies.length - 2; i++) {
+        const diff = energies[i] - energies[i - 1];
+        if (diff > maxEnergy * 0.06 &&
+            energies[i] >= energies[i - 1] &&
+            energies[i] >= energies[i + 1]) {
+          const t = i * 0.05;
+          if (beats.length === 0 || (t - beats[beats.length - 1]) >= 0.35) {
+            beats.push(t);
+          }
+        }
+      }
+
+      // Estimasi BPM sederhana dari jarak antar-puncak
+      let bpm = 100;
+      if (beats.length > 4) {
+        const intervals = [];
+        for (let i = 1; i < beats.length; i++) {
+          const dt = beats[i] - beats[i - 1];
+          if (dt >= 0.35 && dt <= 1.2) intervals.push(dt);
+        }
+        if (intervals.length > 0) {
+          intervals.sort((a, b) => a - b);
+          const medianDt = intervals[Math.floor(intervals.length / 2)];
+          bpm = Math.round(60 / medianDt);
+          while (bpm < 68) bpm *= 2;
+          while (bpm > 155) bpm = Math.round(bpm / 2);
+        }
+      }
+
+      await tempCtx.close();
+      return { duration, introEnd, outroStart, bpm, beats };
+    }
+
+    // -------------------------------------------------------------------------
+    // AUTO-LIRIK DARI TEMA (GEMINI API)
+    // -------------------------------------------------------------------------
+    async function generateLyricsFromTheme() {
+      const apiKey = geminiInput.value.trim();
+      const theme = document.getElementById("lyricTheme").value.trim();
+      const lang = document.getElementById("lyricLang").value;
+
+      if (!apiKey) return alert("Masukkan Gemini API Key Anda terlebih dahulu (bisa dibuat gratis di Google AI Studio).");
+      if (!theme) return alert("Masukkan tema atau cerita lagu terlebih dahulu.");
+
+      const btn = document.getElementById("autoLyricBtn");
+      const status = document.getElementById("karaokeStatus");
+      btn.disabled = true;
+      status.textContent = "Menghitung struktur lagu & meminta lirik ke Gemini API...";
+
+      try {
+        let dur = selectedDuration;
+        let bpm = 95;
+        if (karaokeBlob && !karaokeAnalysis) {
+          karaokeAnalysis = await analyzeKaraokeAudio(karaokeBlob);
+        }
+        if (karaokeAnalysis) {
+          dur = Math.round(karaokeAnalysis.duration);
+          bpm = karaokeAnalysis.bpm;
+        }
+
+        // Hitung jatah baris ideal agar pas dengan durasi musik
+        const activeDur = Math.max(10, dur - 4);
+        const secPerLine = bpm < 85 ? 4.2 : (bpm > 120 ? 2.8 : 3.4);
+        const targetLines = Math.max(4, Math.min(36, Math.round(activeDur / secPerLine)));
+
+        const sysPrompt =
+          `Kamu adalah penulis lirik lagu profesional. Tulis lirik lagu yang puitis, berima indah, dan enak dinyanyikan.\n` +
+          `Tema: "${theme}"\n` +
+          `Bahasa: ${lang}\n` +
+          `Genre musik: ${selectedGenreName}\n` +
+          `Durasi musik: ${dur} detik (estimasi tempo ${bpm} BPM)\n` +
+          `ATURAN KETAT:\n` +
+          `1. Tulis TEPAT sekitar ${targetLines} baris lirik (jangan terlalu panjang agar pas untuk karaoke ${dur} detik).\n` +
+          `2. Setiap baris maksimal 5-8 kata (sekitar 8-14 suku kata).\n` +
+          `3. JANGAN sertakan tanda [Verse], [Chorus], angka, judul, atau penjelasan pembuka/penutup. Keluarkan HANYA baris liriknya saja, satu kalimat per baris.`;
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: sysPrompt }] }],
+            generationConfig: { temperature: 0.85 }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+        const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+        if (!text) throw new Error("Respon lirik kosong.");
+
+        document.getElementById("karaokeLyrics").value = text;
+        if (document.getElementById("karaokeTitle").value === "My Custom AI Song") {
+          document.getElementById("karaokeTitle").value = theme.slice(0, 42);
+        }
+
+        status.textContent = "Lirik selesai dibuat! Menyelaraskan otomatis ke ketukan musik...";
+        if (karaokeBlob) {
+          await autoAlignLyrics();
+        } else {
+          status.textContent = "Lirik siap! Unggah atau generate musik lalu klik Auto-Potong & Sinkronkan.";
+        }
+      } catch (err) {
+        status.textContent = "Gagal membuat lirik: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // AUTO-SPLIT & AUTO-BEAT ALIGNMENT
+    // -------------------------------------------------------------------------
+    function formatLrcTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(2).padStart(5, "0");
+      return `[${String(m).padStart(2, "0")}:${s}]`;
+    }
+
+    function splitLongLyrics(rawText) {
+      // Hapus timestamp lama jika user ingin menyinkronkan ulang
+      const cleaned = rawText
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\[\d{1,2}:\d{2}(?:\.\d{1,2})?\]\s*/, "").trim())
+        .filter(line => line.length > 0 && !/^\[.*\]$/.test(line));
+
+      const result = [];
+      for (const line of cleaned) {
+        const words = line.split(/\s+/);
+        if (words.length <= 8 && line.length <= 46) {
+          result.push(line);
+        } else {
+          // Pecah kalimat panjang menjadi potongan 6-7 kata
+          let chunk = [];
+          for (const w of words) {
+            chunk.push(w);
+            if (chunk.length >= 6 || chunk.join(" ").length >= 38) {
+              result.push(chunk.join(" "));
+              chunk = [];
+            }
+          }
+          if (chunk.length > 0) result.push(chunk.join(" "));
+        }
+      }
+      return result;
+    }
+
+    function countSyllablesApprox(text) {
+      const vowels = text.match(/[aiueoAIUEO]/g);
+      return Math.max(4, vowels ? vowels.length : Math.ceil(text.length / 3));
+    }
+
+    function snapToNearestBeat(targetTime, beats, maxWindow = 0.45) {
+      if (!beats || beats.length === 0) return targetTime;
+      let best = targetTime;
+      let bestDist = maxWindow;
+      for (const b of beats) {
+        const d = Math.abs(b - targetTime);
+        if (d < bestDist) {
+          bestDist = d;
+          best = b;
+        }
+      }
+      return best;
+    }
+
+    async function autoAlignLyrics() {
+      const raw = document.getElementById("karaokeLyrics").value.trim();
+      if (!raw) return alert("Masukkan lirik terlebih dahulu (atau buat otomatis dari tema).");
+      if (!karaokeBlob) return alert("Pilih atau generate musik terlebih dahulu.");
+
+      const status = document.getElementById("karaokeStatus");
+      status.textContent = "Menganalisis intro, ketukan & memotong baris lirik...";
+
+      if (!karaokeAnalysis) {
+        karaokeAnalysis = await analyzeKaraokeAudio(karaokeBlob);
+      }
+
+      const { duration, introEnd, outroStart, bpm, beats } = karaokeAnalysis;
+      const lines = splitLongLyrics(raw);
+      if (lines.length === 0) return alert("Tidak ada baris lirik yang valid.");
+
+      const weights = lines.map(l => countSyllablesApprox(l));
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      const activeSpan = Math.max(3, outroStart - introEnd);
+
+      const aligned = [];
+      let cursor = introEnd;
+
+      for (let i = 0; i < lines.length; i++) {
+        const idealDur = (weights[i] / totalWeight) * activeSpan;
+        let start = i === 0 ? snapToNearestBeat(cursor, beats, 0.5) : snapToNearestBeat(cursor, beats, 0.4);
+        if (i > 0 && start <= aligned[i - 1].start + 0.8) {
+          start = aligned[i - 1].start + Math.max(0.9, idealDur * 0.6);
+        }
+        aligned.push({ start: Math.min(start, duration - 1.0), text: lines[i] });
+        cursor += idealDur;
+      }
+
+      // Tulis balik ke textarea dalam format LRC agar user bisa lihat & edit halus
+      const lrcOut = aligned.map(item => `${formatLrcTime(item.start)} ${item.text}`).join("\n");
+      document.getElementById("karaokeLyrics").value = lrcOut;
+      parseLyricsFromTextarea();
+
+      document.getElementById("syncBadge").textContent =
+        `${aligned.length} baris | Intro ${introEnd.toFixed(1)}s | ~${bpm} BPM`;
+      status.textContent = "Sinkronisasi selesai! Klik Pratinjau atau langsung Rekam Video Karaoke.";
+      drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+    }
+
+    function parseLyricsFromTextarea() {
+      const raw = document.getElementById("karaokeLyrics").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const regex = /^\[(\d{1,2}):(\d{2}(?:\.\d{1,2})?)\]\s*(.*)$/;
+
+      const items = [];
+      for (const line of lines) {
+        const m = line.match(regex);
+        if (m) {
+          const sec = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+          if (m[3].trim()) items.push({ start: sec, text: m[3].trim() });
+        }
+      }
+
+      const dur = karaokeAudioEl.duration || (karaokeAnalysis ? karaokeAnalysis.duration : selectedDuration) || 30;
+      if (items.length === 0 && lines.length > 0) {
+        // Fallback merata jika belum ada timestamp
+        const step = (dur - 2) / lines.length;
+        lines.forEach((txt, idx) => items.push({ start: 1 + idx * step, text: txt }));
+      }
+
+      items.sort((a, b) => a.start - b.start);
+      for (let i = 0; i < items.length; i++) {
+        items[i].end = (i < items.length - 1) ? items[i + 1].start : dur;
+      }
+      parsedLyrics = items;
+      return parsedLyrics;
+    }
+
+    document.getElementById("karaokeLyrics").addEventListener("input", () => {
+      parseLyricsFromTextarea();
+      drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+    });
+
+    // -------------------------------------------------------------------------
+    // MODE TAP SYNC MANUAL (SPASI)
+    // -------------------------------------------------------------------------
+    function toggleTapSync() {
+      const panel = document.getElementById("tapSyncPanel");
+      const btn = document.getElementById("tapSyncBtn");
+      if (!tapSyncActive) {
+        const raw = document.getElementById("karaokeLyrics").value.trim();
+        if (!raw || !karaokeBlob) return alert("Pastikan musik dan lirik sudah terisi.");
+        tapLines = splitLongLyrics(raw);
+        tapIndex = 0;
+        tapStamped = [];
+        tapSyncActive = true;
+        panel.style.display = "block";
+        btn.textContent = "Batalkan Tap Sync";
+        document.getElementById("tapSyncPrompt").textContent = `Baris 1/${tapLines.length}: "${tapLines[0]}"`;
+        karaokeAudioEl.currentTime = 0;
+        initKaraokeAudioGraph();
+        karaokeAudioEl.play();
+      } else {
+        tapSyncActive = false;
+        panel.style.display = "none";
+        btn.textContent = "Mode Tap Sync Manual (Spasi)";
+      }
+    }
+
+    function stampCurrentLine() {
+      if (!tapSyncActive || tapIndex >= tapLines.length) return;
+      const t = karaokeAudioEl.currentTime;
+      tapStamped.push(`${formatLrcTime(t)} ${tapLines[tapIndex]}`);
+      tapIndex++;
+      if (tapIndex >= tapLines.length) {
+        document.getElementById("karaokeLyrics").value = tapStamped.join("\n");
+        parseLyricsFromTextarea();
+        tapSyncActive = false;
+        document.getElementById("tapSyncPanel").style.display = "none";
+        document.getElementById("tapSyncBtn").textContent = "Mode Tap Sync Manual (Spasi)";
+        document.getElementById("syncBadge").textContent = `${tapStamped.length} baris (Manual Sync)`;
+        document.getElementById("karaokeStatus").textContent = "Tap Sync selesai dan tersimpan!";
+      } else {
+        document.getElementById("tapSyncPrompt").textContent =
+          `Baris ${tapIndex + 1}/${tapLines.length}: "${tapLines[tapIndex]}"`;
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (tapSyncActive && e.code === "Space" && document.activeElement.tagName !== "TEXTAREA" && document.activeElement.tagName !== "INPUT") {
+        e.preventDefault();
+        stampCurrentLine();
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // KANVAS KARAOKE HD (1280x720) + WEB AUDIO + MEDIARECORDER
+    // -------------------------------------------------------------------------
+    function initKaraokeAudioGraph() {
+      if (kAudioCtx) {
+        if (kAudioCtx.state === "suspended") kAudioCtx.resume();
+        return;
+      }
+      kAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      kAnalyser = kAudioCtx.createAnalyser();
+      kAnalyser.fftSize = 128;
+      kSource = kAudioCtx.createMediaElementSource(karaokeAudioEl);
+      kDest = kAudioCtx.createMediaStreamDestination();
+
+      kSource.connect(kAnalyser);
+      kAnalyser.connect(kAudioCtx.destination); // ke speaker
+      kAnalyser.connect(kDest);                 // ke perekam video
+    }
+
+    const THEMES = {
+      midnight: ["#020617", "#0f172a", "#1e3a8a", "#38bdf8", "#fde047"],
+      sunset:   ["#1c1917", "#451a03", "#7c2d12", "#fb923c", "#fef08a"],
+      emerald:  ["#022c22", "#064e3b", "#065f46", "#34d399", "#fde047"],
+      crimson:  ["#1f040b", "#4c0519", "#881337", "#fb7185", "#fde047"]
+    };
+
+    function drawKaraokeFrame(currentTime) {
+      const W = kCanvas.width;
+      const H = kCanvas.height;
+      const themeKey = document.getElementById("karaokeTheme").value;
+      const [c1, c2, c3, accentCol, sweepCol] = THEMES[themeKey] || THEMES.midnight;
+
+      // 1. Latar Belakang (Gambar atau Gradien)
+      if (bgImageObj) {
+        const scale = Math.max(W / bgImageObj.width, H / bgImageObj.height);
+        const dw = bgImageObj.width * scale;
+        const dh = bgImageObj.height * scale;
+        kCtx.drawImage(bgImageObj, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        kCtx.fillStyle = "rgba(2, 6, 23, 0.62)";
+        kCtx.fillRect(0, 0, W, H);
+      } else {
+        const grad = kCtx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(0.55, c2);
+        grad.addColorStop(1, c3);
+        kCtx.fillStyle = grad;
+        kCtx.fillRect(0, 0, W, H);
+      }
+
+      // 2. Header Judul Lagu
+      const title = document.getElementById("karaokeTitle").value.trim() || "MusicGen Custom Studio";
+      kCtx.fillStyle = "rgba(248, 250, 252, 0.88)";
+      kCtx.font = "700 28px system-ui, sans-serif";
+      kCtx.textAlign = "center";
+      kCtx.fillText(title, W / 2, 74);
+
+      kCtx.fillStyle = accentCol;
+      kCtx.fillRect(W / 2 - 70, 92, 140, 3);
+
+      // 3. Cari Baris Lirik Aktif
+      if (parsedLyrics.length === 0) parseLyricsFromTextarea();
+      let activeIdx = -1;
+      for (let i = 0; i < parsedLyrics.length; i++) {
+        if (currentTime >= parsedLyrics[i].start && currentTime < parsedLyrics[i].end) {
+          activeIdx = i;
+          break;
+        }
+      }
+
+      // 4. Gambar 3 Baris Karaoke (Prev, Active dengan sapuan warna, Next)
+      kCtx.textBaseline = "middle";
+      if (activeIdx === -1) {
+        const firstStart = parsedLyrics.length > 0 ? parsedLyrics[0].start : 0;
+        if (parsedLyrics.length > 0 && currentTime < firstStart) {
+          const countdown = Math.ceil(firstStart - currentTime);
+          kCtx.fillStyle = accentCol;
+          kCtx.font = "700 34px system-ui, sans-serif";
+          kCtx.fillText(countdown <= 3 ? `Bersiap... ${countdown}` : "♪  Instrumental Intro  ♪", W / 2, H * 0.44);
+
+          kCtx.fillStyle = "rgba(226, 232, 240, 0.55)";
+          kCtx.font = "600 30px system-ui, sans-serif";
+          kCtx.fillText(parsedLyrics[0].text, W / 2, H * 0.56);
+        } else {
+          kCtx.fillStyle = "rgba(226, 232, 240, 0.65)";
+          kCtx.font = "600 34px system-ui, sans-serif";
+          kCtx.fillText("♪  ♪  ♪", W / 2, H * 0.46);
+        }
+      } else {
+        // Baris sebelumnya
+        if (activeIdx > 0) {
+          kCtx.fillStyle = "rgba(148, 163, 184, 0.45)";
+          kCtx.font = "600 30px system-ui, sans-serif";
+          kCtx.fillText(parsedLyrics[activeIdx - 1].text, W / 2, H * 0.33);
+        }
+
+        // Baris aktif + efek sapuan karaoke kiri-ke-kanan
+        const item = parsedLyrics[activeIdx];
+        const lineDur = Math.max(0.2, item.end - item.start);
+        const progress = Math.max(0, Math.min(1, (currentTime - item.start) / lineDur));
+
+        kCtx.font = "800 46px system-ui, sans-serif";
+        // Bayangan tipis agar terbaca tajam
+        kCtx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        kCtx.fillText(item.text, W / 2 + 2, H * 0.46 + 2);
+
+        // Teks dasar putih
+        kCtx.fillStyle = "rgba(248, 250, 252, 0.92)";
+        kCtx.fillText(item.text, W / 2, H * 0.46);
+
+        // Sapuan warna aktif (clipping)
+        const textWidth = kCtx.measureText(item.text).width;
+        const startX = (W - textWidth) / 2;
+        kCtx.save();
+        kCtx.beginPath();
+        kCtx.rect(startX, H * 0.46 - 40, textWidth * progress, 80);
+        kCtx.clip();
+        kCtx.fillStyle = sweepCol;
+        kCtx.fillText(item.text, W / 2, H * 0.46);
+        kCtx.restore();
+
+        // Baris berikutnya
+        if (activeIdx < parsedLyrics.length - 1) {
+          kCtx.fillStyle = "rgba(226, 232, 240, 0.58)";
+          kCtx.font = "600 30px system-ui, sans-serif";
+          kCtx.fillText(parsedLyrics[activeIdx + 1].text, W / 2, H * 0.59);
+        }
+      }
+
+      // 5. Visualizer Spektrum di Bawah
+      const barBaseY = H - 78;
+      if (kAnalyser) {
+        const bins = kAnalyser.frequencyBinCount;
+        const arr = new Uint8Array(bins);
+        kAnalyser.getByteFrequencyData(arr);
+        const totalBars = 48;
+        const barW = (W - 160) / totalBars;
+        for (let i = 0; i < totalBars; i++) {
+          const val = arr[i] || 0;
+          const bh = (val / 255) * 95;
+          kCtx.fillStyle = accentCol;
+          kCtx.globalAlpha = 0.85;
+          kCtx.fillRect(80 + i * barW, barBaseY - bh, barW - 6, Math.max(4, bh));
+        }
+        kCtx.globalAlpha = 1.0;
+      }
+
+      // 6. Progress Bar & Timer
+      const dur = karaokeAudioEl.duration || 1;
+      const pct = Math.max(0, Math.min(1, currentTime / dur));
+      kCtx.fillStyle = "rgba(255,255,255,0.18)";
+      kCtx.fillRect(80, H - 42, W - 160, 8);
+      kCtx.fillStyle = sweepCol;
+      kCtx.fillRect(80, H - 42, (W - 160) * pct, 8);
+
+      const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      kCtx.fillStyle = "rgba(226, 232, 240, 0.75)";
+      kCtx.font = "600 18px ui-monospace, monospace";
+      kCtx.textAlign = "right";
+      kCtx.fillText(`${fmt(currentTime)} / ${fmt(dur)}`, W - 80, H - 20);
+      kCtx.textAlign = "left";
+      kCtx.fillText("MusicGen Custom Studio", 80, H - 20);
+    }
+
+    function startKaraokeRenderLoop() {
+      cancelAnimationFrame(kAnimId);
+      function tick() {
+        drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+        if (!karaokeAudioEl.paused && !karaokeAudioEl.ended) {
+          kAnimId = requestAnimationFrame(tick);
+        }
+      }
+      tick();
+    }
+
+    karaokeAudioEl.addEventListener("play", () => {
+      initKaraokeAudioGraph();
+      startKaraokeRenderLoop();
+    });
+
+    karaokeAudioEl.addEventListener("seeked", () => {
+      drawKaraokeFrame(karaokeAudioEl.currentTime || 0);
+    });
+
+    karaokeAudioEl.addEventListener("ended", () => {
+      if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording();
+      }
+    });
+
+    function toggleKaraokePreview() {
+      if (!karaokeBlob) return alert("Pilih atau generate musik terlebih dahulu.");
+      initKaraokeAudioGraph();
+      parseLyricsFromTextarea();
+      if (karaokeAudioEl.paused) {
+        karaokeAudioEl.play();
+      } else {
+        karaokeAudioEl.pause();
+      }
+    }
+
+    function toggleRecordKaraoke() {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+      if (!karaokeBlob) return alert("Pilih atau generate musik terlebih dahulu.");
+      parseLyricsFromTextarea();
+      initKaraokeAudioGraph();
+
+      // Pilih codec terbaik yang didukung browser
+      const candidates = [
+        { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
+        { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+        { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+        { mime: "video/webm", ext: "webm" }
+      ];
+      let chosen = { mime: "", ext: "webm" };
+      for (const c of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(c.mime)) {
+          chosen = c;
+          break;
+        }
+      }
+
+      const canvasStream = kCanvas.captureStream(30);
+      const combinedStream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...kDest.stream.getAudioTracks()
+      ]);
+
+      recordedChunks = [];
+      mediaRecorder = chosen.mime
+        ? new MediaRecorder(combinedStream, { mimeType: chosen.mime, videoBitsPerSecond: 4500000 })
+        : new MediaRecorder(combinedStream);
+
+      mediaRecorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: chosen.mime || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const dl = document.getElementById("videoDownloadLink");
+        const safeTitle = (document.getElementById("karaokeTitle").value.trim() || "karaoke")
+          .replace(/[^a-zA-Z0-9_-]/g, "_");
+        dl.href = url;
+        dl.download = `${safeTitle}_karaoke.${chosen.ext}`;
+        dl.style.display = "inline-block";
+        document.getElementById("karaokeStatus").textContent =
+          `Video karaoke selesai direkam (.${chosen.ext.toUpperCase()})! Klik Unduh Video.`;
+        dl.click();
+      };
+
+      isRecording = true;
+      document.getElementById("videoDownloadLink").style.display = "none";
+      document.getElementById("recordBtn").textContent = "Hentikan Perekaman";
+      document.getElementById("karaokeStatus").textContent =
+        "Sedang merekam video karaoke secara real-time (jangan tutup tab ini sampai lagu selesai)...";
+
+      karaokeAudioEl.currentTime = 0;
+      mediaRecorder.start(250);
+      karaokeAudioEl.play();
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      karaokeAudioEl.pause();
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      document.getElementById("recordBtn").textContent = "Rekam & Ekspor Video Karaoke";
+    }
+
+    // Gambar bingkai awal kanvas karaoke
+    drawKaraokeFrame(0);
+  </script>
+</body>
+</html>

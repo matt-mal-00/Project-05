@@ -1,0 +1,13 @@
+model,genre,mean,std
+fine-tuned,chinese,0.4668,0.0672
+fine-tuned,japan,0.4693,0.0705
+fine-tuned,jazz,0.4665,0.1385
+fine-tuned,lofi,0.5647,0.0879
+fine-tuned,rock,0.644,0.0172
+fine-tuned,slow,0.4943,0.1371
+pretrained,chinese,0.4527,0.0548
+pretrained,japan,0.5269,0.0518
+pretrained,jazz,0.4708,0.0705
+pretrained,lofi,0.6307,0.0265
+pretrained,rock,0.5906,0.1013
+pretrained,slow,0.665,0.0249
